@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as cheerio from "cheerio";
+import { withAuth } from "@/lib/withAuth";
 
 type CompanyScrapeResult = {
   legal_name: string | null;
@@ -139,7 +140,7 @@ function extractManager(pageText: string): string | null {
   return cleanText(rowMatch?.[2]);
 }
 
-export async function GET(req: NextRequest) {
+export const GET = withAuth(async (req: NextRequest) => {
   try {
     const register = req.nextUrl.searchParams.get("register")?.trim();
 
@@ -215,4 +216,4 @@ export async function GET(req: NextRequest) {
     console.error("OpenDataLab scrape error:", error);
     return NextResponse.json({ error: "Failed to scrape OpenDataLab" }, { status: 500 });
   }
-}
+});

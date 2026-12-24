@@ -1,8 +1,9 @@
 // src/app/api/users/meta/route.ts
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { withAuth } from "@/lib/withAuth";
 
-export async function GET() {
+export const GET = withAuth(async () => {
   try {
     const userRole = await db.query(
       `
@@ -23,4 +24,4 @@ export async function GET() {
   } catch (error) {
     return NextResponse.json({ error: "Failed to load users metadata" }, { status: 500 });
   }
-}
+});
