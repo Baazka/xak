@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { withAuth } from "@/lib/withAuth";
+import { assertAuditAccess } from "@/lib/auditAccess";
+import { HttpError } from "@/lib/httpError";
 import { requirePermission } from "@/lib/requirePermission";
 import { JwtPayload } from "@/lib/jwtPayload";
 
@@ -16,6 +18,9 @@ export const POST = withAuth(async function POST(req: NextRequest, user) {
     if (!aud_id || !type) {
       return NextResponse.json({ error: "aud_id эсвэл type байхгүй байна" }, { status: 400 });
     }
+
+    // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+    await assertAuditAccess(user, aud_id);
     if (type === "basic") {
       const { aud_name, aud_year, aud_begin_date, aud_end_date, aud_contract_file_id } = body;
 
@@ -79,6 +84,7 @@ export const POST = withAuth(async function POST(req: NextRequest, user) {
 
     return NextResponse.json({ error: "type буруу байна" }, { status: 400 });
   } catch (error) {
+    if (error instanceof HttpError) throw error;
     console.error(error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }

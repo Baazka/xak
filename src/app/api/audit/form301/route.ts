@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { withAuth } from "@/lib/withAuth";
+import { assertAuditAccess, assertAuditForm } from "@/lib/auditAccess";
 import { requirePermission } from "@/lib/requirePermission";
 import { JwtPayload } from "@/lib/jwtPayload";
 
@@ -13,6 +14,9 @@ export const GET = withAuth(async (req: NextRequest, user: JwtPayload) => {
   if (!audId) {
     return NextResponse.json({ error: "Audit ID is required" }, { status: 400 });
   }
+
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertAuditAccess(user, audId);
 
   const client = await db.connect();
 
@@ -171,6 +175,9 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
     resp_standard_clause: string;
     resp_law_clause: string;
   } = body.riskData;
+
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertAuditForm(user, audId, formId);
 
   const client = await db.connect();
 

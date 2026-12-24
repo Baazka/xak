@@ -35,3 +35,51 @@ export async function assertFormAccess(user: JwtPayload, formId: unknown): Promi
   if (rows.length === 0) throw new HttpError(404, "Форм олдсонгүй");
   return assertAuditAccess(user, rows[0].form_aud_id);
 }
+
+const present = (v: unknown) => v !== undefined && v !== null && v !== "";
+
+/**
+ * formId байвал формоор аудитыг олж шалгана; audId мөн ирсэн бол таарч байгааг шалгана.
+ * formId байхгүй бол audId-аар шалгана. Аудитын id-г буцаана.
+ */
+export async function assertAuditForm(
+  user: JwtPayload,
+  audId: unknown,
+  formId?: unknown
+): Promise<number> {
+  if (!present(formId)) return assertAuditAccess(user, audId);
+  const id = await assertFormAccess(user, formId);
+  if (present(audId) && toId(audId) !== id) throw new HttpError(403, "Хандах эрхгүй байна");
+  return id;
+}
+
+// Хүүхэд бичлэг -> аудит/форм холбоос. Хүснэгт, баганын нэр нь тогтмол (SQL injection-гүй).
+const RECORD_LINKS = {
+  comment: { table: "audit_form_comments", key: "comment_id", form: "comment_form_id" },
+  orgDetail: { table: "audit_org_detail", key: "det_id", aud: "det_aud_id" },
+  orgOperation: { table: "audit_org_operation", key: "op_id", aud: "op_aud_id" },
+  meeting: { table: "audit_meetings", key: "meeting_id", aud: "meeting_aud_id" },
+  plan: { table: "audit_plan", key: "plan_id", form: "plan_form_id" },
+  risk: { table: "audit_risks", key: "risk_id", aud: "risk_aud_id" },
+} as const;
+
+export type AuditRecordKind = keyof typeof RECORD_LINKS;
+
+/** Хүүхэд бичлэгийн id-аар түүний аудитыг олж, хандах эрхийг шалгана. */
+export async function assertRecordAccess(
+  user: JwtPayload,
+  kind: AuditRecordKind,
+  recordId: unknown
+): Promise<number> {
+  const id = toId(recordId);
+  const link: { table: string; key: string; aud?: string; form?: string } = RECORD_LINKS[kind];
+  const col = link.aud ?? link.form;
+  const { rows } = await db.query(
+    `SELECT ${col} AS parent_id FROM ${link.table} WHERE ${link.key} = $1`,
+    [id]
+  );
+  if (rows.length === 0) throw new HttpError(404, "Бичлэг олдсонгүй");
+  return link.aud
+    ? assertAuditAccess(user, rows[0].parent_id)
+    : assertFormAccess(user, rows[0].parent_id);
+}
