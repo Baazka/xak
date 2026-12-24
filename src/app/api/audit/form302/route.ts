@@ -198,8 +198,8 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
     for (const info of infoData) {
       const { info_id, info_ind_id, info_ind_value } = info;
       await client.query(
-        `UPDATE audit_core_info SET info_ind_value = $1 WHERE info_id = $2 AND info_ind_id = $3`,
-        [info_ind_value, info_id, info_ind_id]
+        `UPDATE audit_core_info SET info_ind_value = $1 WHERE info_id = $2 AND info_ind_id = $3 AND info_form_id = $4`,
+        [info_ind_value, info_id, info_ind_id, formId]
       );
     }
 
@@ -219,8 +219,16 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
           rc_corp_amount = $3,
           rc_exec_percent = $4,
           rc_exec_amount = $5
-        WHERE risk_id = $6`,
-        [rc_population, rc_corp_rate, rc_corp_amount, rc_exec_percent, rc_exec_amount, risk_id]
+        WHERE risk_id = $6 AND rc_form_id = $7`,
+        [
+          rc_population,
+          rc_corp_rate,
+          rc_corp_amount,
+          rc_exec_percent,
+          rc_exec_amount,
+          risk_id,
+          formId,
+        ]
       );
     }
 

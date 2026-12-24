@@ -54,7 +54,7 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
   const audId = body.aud_id;
   const formId = body.form_id;
   // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
-  await assertAuditForm(user, audId, formId);
+  const verifiedAudId = await assertAuditForm(user, audId, formId);
 
   const client = await db.connect();
 
@@ -76,8 +76,8 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
         );
       } else {
         await client.query(
-          `UPDATE audit_org_operation SET op_code = $1, op_name = $2, op_date = $3 WHERE op_id = $4`,
-          [op_code, op_name, op_date, op_id]
+          `UPDATE audit_org_operation SET op_code = $1, op_name = $2, op_date = $3 WHERE op_id = $4 AND op_aud_id = $5`,
+          [op_code, op_name, op_date, op_id, verifiedAudId]
         );
       }
     }
