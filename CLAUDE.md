@@ -27,9 +27,9 @@ Required `.env` vars: `PGUSER`, `PGHOST`, `PGDATABASE`, `PGPASSWORD`, `PGPORT`, 
 
 ## Architecture
 
-### Template vs. app code
-Much of `src/app/(admin)` and `src/components` is untouched TailAdmin demo code: `(others-pages)`, `(ui-elements)`, most of `(home)`, ecommerce, ai, charts, etc. The real application code lives in:
-- `src/app/(admin)/(new-pages)/*`: app pages (audit, auditadd, helpdesk, invoices / invoices_new, notifications, user / userAdmin, wallet, xakorg, xakorg_contract)
+### Code layout
+The unused TailAdmin demo pages and components were removed (the pre-removal state is tagged `v2.2.0-legacy`). Some remaining components in `src/components` still come from the template and are reused as UI primitives. The application code lives in:
+- `src/app/(admin)/(new-pages)/*`: app pages (audit, auditadd, helpdesk, invoices / invoices_new, notifications, profile, user / userAdmin, wallet, xakorg, xakorg_contract)
 - `src/app/(admin)/(home)/dashboard{Admin,Helpdesk,User,XakAdmin}`: role-specific dashboards
 - `src/app/(audit)/auditDetail/[id]`: the audit workspace
 - `src/app/(full-width-pages)/(auth)`: sign-in, OTP, set/reset password, select-role

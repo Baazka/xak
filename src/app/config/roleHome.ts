@@ -6,7 +6,7 @@ export const ROLE_HOME_MAP: Record<RoleCode, string> = {
   HELPDESK: "/dashboardHelpdesk",
   SUPERUSER: "/dashboardXakAdmin",
   USER: "/dashboardUser",
-  GOD: "/analytics",
+  GOD: "/dashboardAdmin",
 };
 export function getHomeByRole(role?: RoleCode) {
   if (!role) return null;
