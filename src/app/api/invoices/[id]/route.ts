@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { withAuth } from "@/lib/withAuth";
+import type { JwtPayload } from "@/lib/jwtPayload";
 
 /* ======================================================
    GET /api/invoices/[id]
    ====================================================== */
-export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
+export const GET = withAuth(
+  async (req: Request, _user: JwtPayload, context: { params: Promise<{ id: string }> }) => {
+    const { id } = await context.params;
 
-  try {
-    // 1️⃣ Invoice header
-    const invoiceRes = await db.query(
-      `
+    try {
+      // 1️⃣ Invoice header
+      const invoiceRes = await db.query(
+        `
       SELECT
         i.id,
         i.invoice_no,
@@ -23,18 +26,18 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       JOIN ref_invoice_status_old s ON s.id = i.status_id
       WHERE i.id = $1
       `,
-      [id]
-    );
+        [id]
+      );
 
-    if (invoiceRes.rowCount === 0) {
-      return NextResponse.json({ message: "Invoice not found" }, { status: 404 });
-    }
+      if (invoiceRes.rowCount === 0) {
+        return NextResponse.json({ message: "Invoice not found" }, { status: 404 });
+      }
 
-    const invoice = invoiceRes.rows[0];
+      const invoice = invoiceRes.rows[0];
 
-    // 2️⃣ Items
-    const itemsRes = await db.query(
-      `
+      // 2️⃣ Items
+      const itemsRes = await db.query(
+        `
       SELECT
         id,
         description,
@@ -45,12 +48,12 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       WHERE invoice_id = $1
       ORDER BY id
       `,
-      [id]
-    );
+        [id]
+      );
 
-    // 3️⃣ Payments (DB schema-тай таарсан)
-    const paymentsRes = await db.query(
-      `
+      // 3️⃣ Payments (DB schema-тай таарсан)
+      const paymentsRes = await db.query(
+        `
   SELECT
     p.id,
     p.amount,
@@ -65,29 +68,33 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
     )
   ORDER BY p.payment_date
   `,
-      [id]
-    );
+        [id]
+      );
 
-    // 4️⃣ Balance
-    const paidAmount = paymentsRes.rows.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
+      // 4️⃣ Balance
+      const paidAmount = paymentsRes.rows.reduce(
+        (sum: number, p: any) => sum + Number(p.amount),
+        0
+      );
 
-    const balance = Number(invoice.total_amount) - paidAmount;
+      const balance = Number(invoice.total_amount) - paidAmount;
 
-    return NextResponse.json({
-      invoice,
-      items: itemsRes.rows,
-      payments: paymentsRes.rows,
-      summary: {
-        paid_amount: paidAmount,
-        balance,
-      },
-    });
-  } catch (err: any) {
-    console.error("❌ GET /api/invoices/[id] error:", err);
+      return NextResponse.json({
+        invoice,
+        items: itemsRes.rows,
+        payments: paymentsRes.rows,
+        summary: {
+          paid_amount: paidAmount,
+          balance,
+        },
+      });
+    } catch (err: any) {
+      console.error("❌ GET /api/invoices/[id] error:", err);
 
-    return NextResponse.json(
-      { message: "Failed to load invoice", detail: err.message },
-      { status: 500 }
-    );
+      return NextResponse.json(
+        { message: "Failed to load invoice", detail: err.message },
+        { status: 500 }
+      );
+    }
   }
-}
+);

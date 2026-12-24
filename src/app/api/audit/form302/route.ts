@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { withAuth } from "@/lib/withAuth";
+import { assertAuditAccess, assertFormAccess } from "@/lib/auditAccess";
 import { requirePermission } from "@/lib/requirePermission";
 import { JwtPayload } from "@/lib/jwtPayload";
 
@@ -13,6 +14,9 @@ export const GET = withAuth(async (req: NextRequest, user: JwtPayload) => {
   if (!audId) {
     return NextResponse.json({ error: "Audit ID is required" }, { status: 400 });
   }
+
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertAuditAccess(user, audId);
 
   const client = await db.connect();
 
@@ -185,14 +189,17 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
     rc_exec_amount: number;
   }[] = body.riskData;
 
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertFormAccess(user, formId);
+
   const client = await db.connect();
 
   try {
     for (const info of infoData) {
       const { info_id, info_ind_id, info_ind_value } = info;
       await client.query(
-        `UPDATE audit_core_info SET info_ind_value = $1 WHERE info_id = $2 AND info_ind_id = $3`,
-        [info_ind_value, info_id, info_ind_id]
+        `UPDATE audit_core_info SET info_ind_value = $1 WHERE info_id = $2 AND info_ind_id = $3 AND info_form_id = $4`,
+        [info_ind_value, info_id, info_ind_id, formId]
       );
     }
 
@@ -212,8 +219,16 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
           rc_corp_amount = $3,
           rc_exec_percent = $4,
           rc_exec_amount = $5
-        WHERE risk_id = $6`,
-        [rc_population, rc_corp_rate, rc_corp_amount, rc_exec_percent, rc_exec_amount, risk_id]
+        WHERE risk_id = $6 AND rc_form_id = $7`,
+        [
+          rc_population,
+          rc_corp_rate,
+          rc_corp_amount,
+          rc_exec_percent,
+          rc_exec_amount,
+          risk_id,
+          formId,
+        ]
       );
     }
 

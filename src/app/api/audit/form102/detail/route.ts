@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { withAuth } from "@/lib/withAuth";
+import { assertAuditAccess, assertAuditForm, assertRecordAccess } from "@/lib/auditAccess";
 import { requirePermission } from "@/lib/requirePermission";
 import { JwtPayload } from "@/lib/jwtPayload";
 
@@ -12,6 +13,9 @@ export const GET = withAuth(async (req: NextRequest, user: JwtPayload) => {
   if (!audId) {
     return NextResponse.json({ error: "Audit ID is required" }, { status: 400 });
   }
+
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertAuditAccess(user, audId);
 
   const client = await db.connect();
   try {
@@ -54,6 +58,9 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
   const body = await req.json();
   const audId = body.aud_id;
   const formId = body.form_id;
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  const verifiedAudId = await assertAuditForm(user, audId, formId);
+
   const client = await db.connect();
 
   const detailRawData: {
@@ -96,8 +103,17 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
         );
       } else {
         await client.query(
-          `UPDATE audit_org_detail SET det_type_id = $1, det_category = $2, det_country = $3, det_lastname = $4, det_firstname = $5, det_date = $6 WHERE det_id = $7`,
-          [det_type_id, det_category, det_country, det_lastname, det_firstname, det_date, det_id]
+          `UPDATE audit_org_detail SET det_type_id = $1, det_category = $2, det_country = $3, det_lastname = $4, det_firstname = $5, det_date = $6 WHERE det_id = $7 AND det_aud_id = $8`,
+          [
+            det_type_id,
+            det_category,
+            det_country,
+            det_lastname,
+            det_firstname,
+            det_date,
+            det_id,
+            verifiedAudId,
+          ]
         );
       }
     }
@@ -115,6 +131,9 @@ export const DELETE = withAuth(async (req: NextRequest, user: JwtPayload) => {
 
   const body = await req.json();
   const detId = body.det_id;
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertRecordAccess(user, "orgDetail", detId);
+
   const client = await db.connect();
 
   if (!detId) {

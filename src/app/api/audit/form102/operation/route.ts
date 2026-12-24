@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { withAuth } from "@/lib/withAuth";
+import { assertAuditAccess, assertAuditForm, assertRecordAccess } from "@/lib/auditAccess";
 import { requirePermission } from "@/lib/requirePermission";
 import { JwtPayload } from "@/lib/jwtPayload";
 
@@ -12,6 +13,9 @@ export const GET = withAuth(async (req: NextRequest, user: JwtPayload) => {
   if (!audId) {
     return NextResponse.json({ error: "Audit ID is required" }, { status: 400 });
   }
+
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertAuditAccess(user, audId);
 
   const client = await db.connect();
   try {
@@ -49,6 +53,9 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
   const body = await req.json();
   const audId = body.aud_id;
   const formId = body.form_id;
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  const verifiedAudId = await assertAuditForm(user, audId, formId);
+
   const client = await db.connect();
 
   const opRawData: {
@@ -69,8 +76,8 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
         );
       } else {
         await client.query(
-          `UPDATE audit_org_operation SET op_code = $1, op_name = $2, op_date = $3 WHERE op_id = $4`,
-          [op_code, op_name, op_date, op_id]
+          `UPDATE audit_org_operation SET op_code = $1, op_name = $2, op_date = $3 WHERE op_id = $4 AND op_aud_id = $5`,
+          [op_code, op_name, op_date, op_id, verifiedAudId]
         );
       }
     }
@@ -88,6 +95,9 @@ export const DELETE = withAuth(async (req: NextRequest, user: JwtPayload) => {
 
   const body = await req.json();
   const opId = body.op_id;
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertRecordAccess(user, "orgOperation", opId);
+
   const client = await db.connect();
 
   if (!opId) {

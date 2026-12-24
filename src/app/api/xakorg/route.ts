@@ -8,8 +8,9 @@ import { buildWhereClause, safeParseFilters } from "./_where";
 const SORTABLE_COLUMNS = new Set(["id", "name", "reg_no", "email"]);
 
 export const GET = withAuth(async function GET(req: NextRequest, user) {
+  requirePermission(user.permissions, ["xakorg.read"]);
+
   try {
-    requirePermission(user.permissions, ["xakorg.read"]);
 
     const sp = new URL(req.url).searchParams;
 

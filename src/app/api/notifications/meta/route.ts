@@ -1,8 +1,9 @@
 // src/app/api/notifications/meta/route.ts
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { withAuth } from "@/lib/withAuth";
 
-export async function GET() {
+export const GET = withAuth(async () => {
   try {
     const [notiTypeResult, targetTypeResult, orgsRes, usersRes, rolesRes] = await Promise.all([
       db.query(`
@@ -46,4 +47,4 @@ export async function GET() {
     console.error("GET /api/notifications/meta error:", error);
     return NextResponse.json({ error: "Failed to load notification metadata" }, { status: 500 });
   }
-}
+});

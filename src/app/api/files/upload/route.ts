@@ -3,8 +3,17 @@ import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import db from "@/lib/db";
+import { withAuth } from "@/lib/withAuth";
+import type { JwtPayload } from "@/lib/jwtPayload";
+import { HttpError } from "@/lib/httpError";
+import {
+  ALLOWED_EXTENSIONS,
+  MAX_FILE_SIZE_MB,
+  MAX_FILES_PER_UPLOAD,
+  assertFolderAccess,
+} from "@/lib/fileAccess";
 
-export async function POST(req: Request) {
+export const POST = withAuth(async (req: Request, user: JwtPayload) => {
   try {
     const formData = await req.formData();
 
@@ -18,6 +27,31 @@ export async function POST(req: Request) {
     if (!files.length) {
       return NextResponse.json({ error: "Файл байхгүй байна" }, { status: 422 });
     }
+
+    if (files.length > MAX_FILES_PER_UPLOAD) {
+      return NextResponse.json(
+        { error: `Нэг удаад ${MAX_FILES_PER_UPLOAD}-аас олон файл оруулах боломжгүй` },
+        { status: 422 }
+      );
+    }
+
+    for (const file of files) {
+      const ext = path.extname(file.name).toLowerCase();
+      if (!ALLOWED_EXTENSIONS.has(ext)) {
+        return NextResponse.json(
+          { error: `${file.name}: энэ төрлийн файл зөвшөөрөгдөөгүй` },
+          { status: 422 }
+        );
+      }
+      if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+        return NextResponse.json(
+          { error: `${file.name} файл ${MAX_FILE_SIZE_MB}MB-аас их байна` },
+          { status: 422 }
+        );
+      }
+    }
+
+    await assertFolderAccess(user, auditId);
 
     const uploadDir = path.join(process.cwd(), "uploads", String(auditId));
     const relativeDir = `/uploads/${auditId}`;
@@ -35,7 +69,7 @@ export async function POST(req: Request) {
       const bytes = await file.arrayBuffer();
       const buffer = Buffer.from(bytes);
 
-      const ext = path.extname(file.name);
+      const ext = path.extname(file.name).toLowerCase();
       const storedName = `${Date.now()}-${randomUUID()}${ext}`;
       const fullPath = path.join(uploadDir, storedName);
 
@@ -65,7 +99,8 @@ export async function POST(req: Request) {
       files: savedFiles,
     });
   } catch (error) {
+    if (error instanceof HttpError) throw error;
     console.error("UPLOAD ERROR:", error);
     return NextResponse.json({ error: "Файл хадгалах үед алдаа гарлаа" }, { status: 500 });
   }
-}
+});

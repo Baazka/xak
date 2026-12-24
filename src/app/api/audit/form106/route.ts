@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { withAuth } from "@/lib/withAuth";
+import { assertAuditAccess, assertAuditForm, assertRecordAccess } from "@/lib/auditAccess";
 import { requirePermission } from "@/lib/requirePermission";
 import { JwtPayload } from "@/lib/jwtPayload";
 
@@ -13,6 +14,9 @@ export const GET = withAuth(async (req: NextRequest, user: JwtPayload) => {
   if (!audId) {
     return NextResponse.json({ error: "Audit ID is required" }, { status: 400 });
   }
+
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertAuditAccess(user, audId);
 
   const client = await db.connect();
 
@@ -121,6 +125,10 @@ export const POST = withAuth(async (req: NextRequest, user: JwtPayload) => {
     return NextResponse.json({ error: "Хүсэлтийн мэдээлэл бүрэн оруулна уу" }, { status: 400 });
   }
 
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertAuditForm(user, audId, formId);
+  if (meetingId) await assertRecordAccess(user, "meeting", meetingId);
+
   const client = await db.connect();
 
   try {
@@ -177,6 +185,9 @@ export const DELETE = withAuth(async (req: NextRequest, user: JwtPayload) => {
   if (!meetingId) {
     return NextResponse.json({ error: "Meeting ID is required" }, { status: 400 });
   }
+
+  // IDOR: байгууллагын хэрэглэгч зөвхөн өөрийн аудитад хандана
+  await assertRecordAccess(user, "meeting", meetingId);
 
   const client = await db.connect();
 

@@ -1,8 +1,9 @@
 // src/app/api/refs/task-priority/route.ts
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { withAuth } from "@/lib/withAuth";
 
-export async function GET() {
+export const GET = withAuth(async () => {
   try {
     const taskPriority = await db.query(
       `
@@ -20,4 +21,4 @@ export async function GET() {
   } catch (error) {
     return NextResponse.json({ error: "Failed to load taskPriority metadata" }, { status: 500 });
   }
-}
+});

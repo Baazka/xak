@@ -1,8 +1,9 @@
 // src/app/api/refs/audit_form/route.ts
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { withAuth } from "@/lib/withAuth";
 
-export async function GET() {
+export const GET = withAuth(async () => {
   try {
     const res = await db.query(
       `
@@ -27,4 +28,4 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+});

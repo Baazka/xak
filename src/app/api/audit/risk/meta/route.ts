@@ -1,8 +1,9 @@
 // src/app/api/audit/risk/meta/route.ts
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { withAuth } from "@/lib/withAuth";
 
-export async function GET() {
+export const GET = withAuth(async () => {
   try {
     const [riskTypeResult, groupResult, subGroupResult, cdTypeResult] = await Promise.all([
       db.query(`
@@ -37,4 +38,4 @@ export async function GET() {
     console.error("GET /api/audit/risk/meta error:", error);
     return NextResponse.json({ error: "Failed to load risk metadata" }, { status: 500 });
   }
-}
+});

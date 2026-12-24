@@ -1,8 +1,9 @@
 // app/api/invoices/route.ts
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { withAuth } from "@/lib/withAuth";
 
-export async function GET(req: Request) {
+export const GET = withAuth(async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
 
@@ -91,8 +92,8 @@ export async function GET(req: Request) {
       { status: 500 }
     );
   }
-}
-export async function POST(req: Request) {
+});
+export const POST = withAuth(async (req: Request) => {
   const client = await db.connect();
 
   try {
@@ -176,4 +177,4 @@ export async function POST(req: Request) {
   } finally {
     client.release();
   }
-}
+});
