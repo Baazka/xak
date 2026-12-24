@@ -2,7 +2,6 @@
 import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 import UserDropdown from "@/components/header/UserDropdown";
 import { useAuth } from "@/context/AuthContext";
-import RoleSwitcherHeader from "@/components/role/RoleSwitcherHeader";
 import React, { useEffect, useRef, useState } from "react";
 import NotificationBell from "@/components/notification/NotificationBell";
 import NotificationDropdown from "@/components/notification/NotificationDropdown";
@@ -90,9 +89,6 @@ const AppAuditHeader: React.FC = () => {
             {/* <NotificationDropdown /> */}
             {/* <!-- Notification Menu Area --> */}
           </div>
-          {user && user.roles.length > 1 && (
-            <RoleSwitcherHeader roles={user.roles} activeRole={user.activeRole} />
-          )}
           {/* <!-- User Area --> */}
           <UserDropdown />
         </div>

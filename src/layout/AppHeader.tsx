@@ -2,8 +2,6 @@
 import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 // import NotificationDropdown from "@/components/header/NotificationDropdown";
 import UserDropdown from "@/components/header/UserDropdown";
-import { useAuth } from "@/context/AuthContext";
-import RoleSwitcherHeader from "@/components/role/RoleSwitcherHeader";
 import { useSidebar } from "@/context/SidebarContext";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,7 +10,6 @@ import NotificationBell from "@/components/notification/NotificationBell";
 import NotificationDropdown from "@/components/notification/NotificationDropdown";
 
 const AppHeader: React.FC = () => {
-  const { user } = useAuth();
 
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
   const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
@@ -176,9 +173,6 @@ const AppHeader: React.FC = () => {
             {/* <NotificationDropdown /> */}
             {/* <!-- Notification Menu Area --> */}
           </div>
-          {user && user.roles.length > 1 && (
-            <RoleSwitcherHeader roles={user.roles} activeRole={user.activeRole} />
-          )}
           {/* <!-- User Area --> */}
           <UserDropdown />
         </div>

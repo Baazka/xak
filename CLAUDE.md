@@ -32,14 +32,14 @@ The unused TailAdmin demo pages and components were removed (the pre-removal sta
 - `src/app/(admin)/(new-pages)/*`: app pages (audit, auditadd, helpdesk, invoices / invoices_new, notifications, profile, user / userAdmin, wallet, xakorg, xakorg_contract)
 - `src/app/(admin)/(home)/dashboard{Admin,Helpdesk,User,XakAdmin}`: role-specific dashboards
 - `src/app/(audit)/auditDetail/[id]`: the audit workspace
-- `src/app/(full-width-pages)/(auth)`: sign-in, OTP, set/reset password, select-role
+- `src/app/(full-width-pages)/(auth)`: sign-in, OTP, set/reset password
 - `src/app/api/*`: all backend logic
 - `src/components/audit`, `src/components/refs`, `src/components/ui/tableMain`, `src/lib`, `src/context`, `src/app/config`
 
 ### Auth flow
 - Login (`api/auth/login`) sets an `access_token` cookie (JWT, 1h) and a `refresh_token` cookie. `src/lib/buildJwtPayload.ts` builds the JWT payload (`src/lib/jwtPayload.ts`). It carries user, organization (`org_*`), `user_level_id`, `activeRole`, `roles`, and `permissions`.
 - `src/proxy.ts` is the Next 16 middleware. It skips `/api`, lets `publicRoutes` (`app/config/auth.ts`) through, verifies the JWT, and enforces `ROUTE_ROLE_MAP` (`app/config/roleHome.ts`).
-- Roles are `GOD | ADMIN | HELPDESK | SUPERUSER | USER`, and each has a home dashboard in `ROLE_HOME_MAP`. A user can hold several roles and switch between them via `api/auth/switch-role`.
+- Roles are `GOD | ADMIN | HELPDESK | SUPERUSER | USER`, and each has a home dashboard in `ROLE_HOME_MAP`. After login the user lands on the home of their `activeRole` (from `level_name`). There is no role switching (removed).
 - The root layout reads the user server-side (`lib/auth.ts#getCurrentUser`) and passes it to `AuthProvider`.
 - Client code must call APIs through `fetchWithAuth` (`lib/fetchWithAuth.ts`). On a 401 it calls `/api/auth/refresh` once, retries the request, and redirects to `/signin` if the retry also fails.
 

@@ -90,11 +90,7 @@ export default function SignInForm() {
       const meRes = await fetch("/api/auth/me");
       const { user } = await meRes.json();
       setUser(user);
-      if (user.roles.length > 1) {
-        router.replace("/select-role");
-      } else {
-        router.replace(getRoleHome(user.activeRole));
-      }
+      router.replace(getRoleHome(user.activeRole));
     } catch (error) {
       setAlert({
         show: true,
