@@ -28,7 +28,7 @@ export default function WalletPage() {
   const [total, setTotal] = useState(0);
   const [balance, setBalance] = useState(Number || 0.0);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [searchInput, setSearchInput] = useState("");
 
   const [page, setPage] = useState(1);

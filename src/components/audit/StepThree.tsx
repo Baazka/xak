@@ -41,7 +41,7 @@ export default function StepThree({ values, errors = {}, onChange, userOptions }
   const [balance, setBalance] = useState(0);
   const [ticket, setTicket] = useState(0);
   const [ticketTotal, setTicketTotal] = useState(0);
-  let aud_price = 100000;
+  let aud_price = 250000;
 
   const loadMeta = async () => {
     try {
