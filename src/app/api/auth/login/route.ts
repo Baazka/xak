@@ -1,10 +1,9 @@
 // src/app/api/auth/login/route.ts
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import db from "@/lib/db";
 import crypto from "crypto";
 import { buildJwtPayload } from "@/lib/buildJwtPayload";
-import { getJwtSecretString } from "@/lib/jwt";
+import { signAccessToken } from "@/lib/jwt";
 
 const bcrypt = require("bcryptjs");
 const ACCESS_TOKEN_TTL = 60 * 60;
@@ -201,9 +200,7 @@ export async function POST(req: Request) {
     permissions,
   });
 
-  const accessToken = jwt.sign(payload, getJwtSecretString(), {
-    expiresIn: ACCESS_TOKEN_TTL,
-  });
+  const accessToken = await signAccessToken(payload, ACCESS_TOKEN_TTL);
 
   const selector = crypto.randomBytes(16).toString("hex");
   const verifier = crypto.randomBytes(32).toString("hex");

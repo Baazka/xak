@@ -3,10 +3,9 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import jwt from "jsonwebtoken";
 import db from "@/lib/db";
 import { buildJwtPayload } from "@/lib/buildJwtPayload";
-import { getJwtSecretString } from "@/lib/jwt";
+import { signAccessToken } from "@/lib/jwt";
 const bcrypt = require("bcryptjs");
 
 const ACCESS_TOKEN_TTL = 60 * 15;
@@ -147,9 +146,7 @@ export async function POST() {
     permissions,
   });
 
-  const newAccessToken = jwt.sign(payload, getJwtSecretString(), {
-    expiresIn: ACCESS_TOKEN_TTL,
-  });
+  const newAccessToken = await signAccessToken(payload, ACCESS_TOKEN_TTL);
 
   const res = NextResponse.json({ success: true });
   res.cookies.set("access_token", newAccessToken, {
