@@ -142,7 +142,8 @@ export async function POST() {
       role_text: user.role_text,
     },
     activeRole: user.level_name,
-    roles: roles.map((r: any) => r.code),
+    // login-тэй ижил: role_label нь RoleCode ("ADMIN", "USER" ...) утгыг агуулна
+    roles: roles.map((r: any) => r.role_label),
     permissions,
   });
 
